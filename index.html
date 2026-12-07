@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blooming Bouquet</title>
+  <link rel="stylesheet" href="style.css?v=4" />
+</head>
+<body>
+  <main class="stage" aria-label="Animated blooming flower bouquet on a dark background">
+    <!-- Subtle ambient radial light behind bouquet -->
+    <div class="ambient-glow" id="ambient-glow" aria-hidden="true"></div>
+    <div class="bottom-mist" aria-hidden="true"></div>
+
+    <!-- Floating fireflies / glowing pollen canvas -->
+    <canvas id="particles-canvas" aria-hidden="true"></canvas>
+
+    <!-- Subtle top label showing current flower / hint -->
+    <div class="hud-label" id="hud-label" aria-live="polite">
+      <span class="flower-name" id="flower-name">Velvet Rose</span>
+      <span class="flower-count" id="flower-count">1 / 18</span>
+      <span class="tap-hint" id="tap-hint">click anywhere</span>
+    </div>
+
+    <!-- Main Bouquet Container rising from bottom -->
+    <div class="bouquet-scene" id="bouquet-scene">
+      <svg
+        id="bouquet-svg"
+        class="bouquet-svg"
+        viewBox="0 0 900 820"
+        preserveAspectRatio="xMidYMax meet"
+        role="img"
+        aria-label="A bouquet of blooming flowers gently swaying"
+      >
+        <defs>
+          <!-- Soft outer glow filters -->
+          <filter id="soft-glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="7" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <filter id="bloom-glow" x="-45%" y="-45%" width="190%" height="190%">
+            <feGaussianBlur stdDeviation="12" result="blur" />
+            <feColorMatrix
+              in="blur"
+              type="matrix"
+              values="1 0 0 0 0
+                      0 1 0 0 0
+                      0 0 1 0 0
+                      0 0 0 0.52 0"
+              result="softBlur"
+            />
+            <feMerge>
+              <feMergeNode in="softBlur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <!-- Stem gradients -->
+          <linearGradient id="stem-grad-1" x1="0%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="#0f291e" />
+            <stop offset="55%" stop-color="#1e513b" />
+            <stop offset="100%" stop-color="#357a59" />
+          </linearGradient>
+
+          <linearGradient id="stem-grad-2" x1="0%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="#122d24" />
+            <stop offset="60%" stop-color="#255f49" />
+            <stop offset="100%" stop-color="#428e6b" />
+          </linearGradient>
+
+          <!-- Leaf gradients -->
+          <linearGradient id="leaf-grad-dark" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#123829" />
+            <stop offset="100%" stop-color="#2c7557" />
+          </linearGradient>
+
+          <linearGradient id="leaf-grad-light" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#1c4f3b" />
+            <stop offset="100%" stop-color="#49a37c" />
+          </linearGradient>
+
+          <linearGradient id="eucalyptus-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#1c4347" />
+            <stop offset="100%" stop-color="#4e8f8a" />
+          </linearGradient>
+
+          <!-- Core gradient -->
+          <radialGradient id="flower-core" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff9cc" />
+            <stop offset="45%" stop-color="#ffd166" />
+            <stop offset="100%" stop-color="#d47b1e" />
+          </radialGradient>
+
+          <radialGradient id="dark-core" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#241118" />
+            <stop offset="65%" stop-color="#422014" />
+            <stop offset="100%" stop-color="#7a4419" />
+          </radialGradient>
+
+          <!-- Dynamic palette gradients updated per flower variety -->
+          <radialGradient id="petal-grad-a" cx="50%" cy="78%" r="78%">
+            <stop id="pa-0" offset="0%" stop-color="#7c1233" />
+            <stop id="pa-1" offset="55%" stop-color="#d92b5c" />
+            <stop id="pa-2" offset="100%" stop-color="#ffb3c9" />
+          </radialGradient>
+
+          <radialGradient id="petal-grad-b" cx="50%" cy="78%" r="74%">
+            <stop id="pb-0" offset="0%" stop-color="#5c0b24" />
+            <stop id="pb-1" offset="55%" stop-color="#b81d48" />
+            <stop id="pb-2" offset="100%" stop-color="#ff8fb0" />
+          </radialGradient>
+
+          <radialGradient id="petal-grad-c" cx="50%" cy="80%" r="75%">
+            <stop id="pc-0" offset="0%" stop-color="#a83355" />
+            <stop id="pc-1" offset="55%" stop-color="#f06b8d" />
+            <stop id="pc-2" offset="100%" stop-color="#ffd9e6" />
+          </radialGradient>
+
+          <!-- Silk ribbon & wrap gradients -->
+          <linearGradient id="ribbon-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#4a1e35" />
+            <stop offset="45%" stop-color="#8c3b5e" />
+            <stop offset="100%" stop-color="#3a1629" />
+          </linearGradient>
+
+          <linearGradient id="wrap-paper-back" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#1c2033" stop-opacity="0.92" />
+            <stop offset="100%" stop-color="#0d0f1a" stop-opacity="0.98" />
+          </linearGradient>
+
+          <linearGradient id="wrap-paper-front" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#262b44" stop-opacity="0.88" />
+            <stop offset="50%" stop-color="#1a1e30" stop-opacity="0.94" />
+            <stop offset="100%" stop-color="#101320" stop-opacity="0.98" />
+          </linearGradient>
+        </defs>
+
+        <!-- Layer 1: Back Wrap Paper -->
+        <g id="wrap-back" class="wrap-group"></g>
+
+        <!-- Layer 2: Back Foliage & Eucalyptus Sprigs -->
+        <g id="foliage-back"></g>
+
+        <!-- Layer 3: Baby's Breath / Glowing Filler Florets -->
+        <g id="filler-layer"></g>
+
+        <!-- Layer 4: Main Flowers (each unit keeps stem + leaves + flower together) -->
+        <g id="flowers-layer"></g>
+
+        <!-- Layer 5: Front Wrap & Silk Ribbon -->
+        <g id="wrap-front" class="wrap-group"></g>
+      </svg>
+    </div>
+
+    <!-- Finale message shown after the 18th flower -->
+    <div class="finale-message" id="finale-message" aria-hidden="true">
+      <div class="finale-text">ily&lt;3</div>
+      <div class="finale-sub">click anywhere to bloom again</div>
+    </div>
+
+    <!-- Subtle replay button -->
+    <button
+      id="replay-btn"
+      class="replay-btn"
+      type="button"
+      title="Restart from flower 1"
+      aria-label="Restart from flower 1"
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+    </button>
+  </main>
+
+  <script src="script.js?v=4"></script>
+</body>
+</html>
